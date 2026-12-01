@@ -62,7 +62,7 @@ test("connect sets model, battery, density range and printhead width", async () 
   const svc = createPrinterService(() => client as never, () => true);
   await svc.connect();
   expect(get(svc.state)).toMatchObject({ status: "connected", model: "B1_PRO", batteryPct: 80, densityRange: [1, 5], densityDefault: 3 });
-  expect(get(svc.state).printheadMm).toBeCloseTo(48.77, 1);
+  expect(get(svc.state).printheadMm).toBeCloseTo(48.8, 1);
   client.emit("heartbeat", { data: { batteryPercents: 55, lidClosed: false } });
   expect(get(svc.state)).toMatchObject({ batteryPct: 55, lidClosed: false });
   await svc.disconnect();
@@ -123,4 +123,21 @@ test("labelFromRfid falls back to pixels and rejects nonsense", () => {
   expect(labelFromRfid({ paperInfo: { valid: false } } as never, 300)).toBeNull();
   expect(labelFromRfid({ paperInfo: { valid: true, paperWidth: 0, totalHeight: 0 } } as never, 300)).toBeNull();
   expect(labelFromRfid({} as never, 300)).toBeNull();
+});
+
+test("prefers the model's printhead pixels for width", async () => {
+  const { client } = fakeClient();
+  const meta = client.getModelMetadata();
+  client.getModelMetadata = () => ({ ...meta, printheadPixels: 567 }) as never;
+  const svc = createPrinterService(() => client as never, () => true);
+  await svc.connect();
+  expect(get(svc.state).printheadMm).toBe(48);
+});
+
+test("default availability check looks for Web Bluetooth", async () => {
+  const { webBluetoothAvailable } = await import("../../src/lib/print/printer");
+  expect(webBluetoothAvailable()).toBe(false);
+  Object.defineProperty(navigator, "bluetooth", { value: {}, configurable: true });
+  expect(webBluetoothAvailable()).toBe(true);
+  delete (navigator as unknown as { bluetooth?: unknown }).bluetooth;
 });

@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import "fake-indexeddb/auto";
 import { GlobalFonts } from "@napi-rs/canvas";
 
 // Load the app's bundled fonts so text measurements in tests match the real app.

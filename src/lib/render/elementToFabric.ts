@@ -97,7 +97,7 @@ export async function elementToFabric(el: LabelElement, scale: number, values: R
   const place = { left: (el.x + el.w / 2) * scale, top: (el.y + el.h / 2) * scale, originX: "center" as const, originY: "center" as const, angle: el.rotation };
   const warnings: RenderWarning[] = [];
   const tag = (obj: fabric.FabricObject | null): Built => {
-    if (obj) (obj as fabric.FabricObject & { data?: unknown }).set({ data: { id: el.id } } as never);
+    if (obj) obj.set({ data: { id: el.id, sx: obj.scaleX ?? 1, sy: obj.scaleY ?? 1 } } as never);
     return { obj, warnings };
   };
 

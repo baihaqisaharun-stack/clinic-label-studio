@@ -38,4 +38,4 @@ input, select, textarea { font: inherit; }
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.35); z-index: 40; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: white; border-radius: 20px 20px 0 0; max-height: 80vh; overflow: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0,0,0,.12); }
 label.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
-label.field input, label.field select, label.field textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); background: white; font-size: 16px; }
+label.field input, label.field select, label.field textarea { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); background: white; font-size: 16px; }

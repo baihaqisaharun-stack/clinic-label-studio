@@ -1,13 +1,26 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { route } from "./router";
+  import { loadAppState, toast } from "./lib/store/app";
+  import Editor from "./routes/Editor.svelte";
+
+  onMount(() => {
+    void loadAppState();
+  });
 </script>
 
 <div class="app">
-  {#if $route.name === "home"}
-    <header class="topbar"><h1>Clinic Label Studio</h1></header>
-    <main class="page"></main>
+  {#if $route.name === "edit"}
+    {#key $route.params.id}
+      <Editor id={$route.params.id} />
+    {/key}
   {:else}
     <header class="topbar"><h1>Clinic Label Studio</h1></header>
     <main class="page"></main>
   {/if}
+  {#if $toast}<div class="toast" role="status">{$toast}</div>{/if}
 </div>
+
+<style>
+  .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: #0f172a; color: white; padding: 10px 18px; border-radius: 99px; z-index: 100; font-weight: 600; box-shadow: var(--shadow); }
+</style>

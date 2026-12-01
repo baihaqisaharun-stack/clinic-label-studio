@@ -54,6 +54,7 @@ export class PrintError extends Error {
 }
 
 const FALLBACK_TASK: PrintTaskName = "D110M_V4";
+const headMm = (px: number | undefined, dpi: number) => (px && px > 0 ? Math.round((px / (dpi / 25.4)) * 10) / 10 : undefined);
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Turn the printer's paper/RFID report into a label size in whole mm, or null if it doesn't look valid. */
@@ -74,9 +75,14 @@ export function labelFromRfid(info: CombinedRfidInfo, dpi: number): DetectedLabe
   return out;
 }
 
+/** Web Bluetooth is only in Chrome-family browsers on Android/desktop, over HTTPS. */
+export function webBluetoothAvailable(): boolean {
+  return typeof navigator !== "undefined" && !!(navigator as Navigator & { bluetooth?: unknown }).bluetooth;
+}
+
 export function createPrinterService(
   factory: () => NiimbotAbstractClient = () => new NiimbotBluetoothClient(),
-  isAvailable: () => boolean = () => NiimbotBluetoothClient.isAvailable(),
+  isAvailable: () => boolean = webBluetoothAvailable,
 ) {
   const base: PrinterState = { status: isAvailable() ? "disconnected" : "unsupported", densityRange: [1, 5], densityDefault: 3 };
   const state = writable<PrinterState>(base);
@@ -122,7 +128,7 @@ export function createPrinterService(
         batteryPct: info.batteryPercents,
         densityRange: meta ? [meta.densityMin, meta.densityMax] : [1, 5],
         densityDefault: meta?.densityDefault ?? 3,
-        printheadMm: info.printheadWidth ? Math.round((info.printheadWidth / (dpi / 25.4)) * 100) / 100 : undefined,
+        printheadMm: headMm((meta as { printheadPixels?: number } | undefined)?.printheadPixels ?? info.printheadWidth, dpi),
       });
     } catch (e) {
       patch({ status: "error", error: errMsg(e) });
