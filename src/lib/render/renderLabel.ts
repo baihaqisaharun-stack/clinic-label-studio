@@ -25,13 +25,10 @@ export async function renderLabel(doc: LabelDoc, values: Record<string, string>,
   const H = mmToDots(doc.heightMm, dpi);
   const warnings: RenderWarning[] = [];
 
-  if (doc.widthMm > opts.maxPrintWidthMm) {
-    const cut = (doc.widthMm - opts.maxPrintWidthMm) / 2;
-    warnings.push({ kind: "over-width", message: `Label is ${doc.widthMm} mm wide but the printer prints ${opts.maxPrintWidthMm} mm: about ${+cut.toFixed(1)} mm is cut off each side.` });
-  }
+  const cut = Math.max(0, (doc.widthMm - opts.maxPrintWidthMm) / 2);
 
   const el = document.createElement("canvas");
-  const canvas = new fabric.StaticCanvas(el, { width: W, height: H, backgroundColor: "#ffffff", enableRetinaScaling: false, renderOnAddRemove: false });
+  const canvas = new fabric.StaticCanvas(el, { width: W, height: H, backgroundColor: "#ffffff", enableRetinaScaling: false, renderOnAddRemove: false, imageSmoothingEnabled: false });
   const offsetPx = ((doc.widthMm - printableMm) / 2) * scale;
   canvas.setViewportTransform([1, 0, 0, 1, -offsetPx, 0]);
 
@@ -40,6 +37,8 @@ export async function renderLabel(doc: LabelDoc, values: Record<string, string>,
     const b = elementBounds(e);
     if (b.left < -TOL_MM || b.top < -TOL_MM || b.right > doc.widthMm + TOL_MM || b.bottom > doc.heightMm + TOL_MM) {
       warnings.push({ kind: "out-of-bounds", elementId: e.id, message: `${e.name} goes past the label edge` });
+    } else if (cut > 0 && (b.left < cut - TOL_MM || b.right > doc.widthMm - cut + TOL_MM)) {
+      warnings.push({ kind: "over-width", elementId: e.id, message: `${e.name} is in the outer ${+cut.toFixed(1)} mm the printer can't reach (prints ${opts.maxPrintWidthMm} mm of ${doc.widthMm} mm)` });
     }
     const built = await elementToFabric(e, scale, values, opts.profile);
     warnings.push(...built.warnings);

@@ -9,7 +9,17 @@ test("canvas size follows printable width at 300 dpi", async () => {
   expect(a.warnings).toEqual([]);
   const b = await renderLabel(doc(50, 30, []), {}, opts);
   expect([b.canvas.width, b.canvas.height]).toEqual([567, 354]);
-  expect(b.warnings.filter((w) => w.kind === "over-width")).toHaveLength(1);
+  expect(b.warnings).toEqual([]);
+});
+
+test("warns over-width only when content sits in the cut-off margin", async () => {
+  const inside = await renderLabel(doc(50, 30, [{ type: "rect", x: 1.2, y: 2, w: 47.6, h: 5 }]), {}, opts);
+  expect(inside.warnings).toEqual([]);
+  const d = doc(50, 30, [{ type: "rect", x: 0.3, y: 2, w: 10, h: 5 }]);
+  const edge = await renderLabel(d, {}, opts);
+  const w = edge.warnings.filter((x) => x.kind === "over-width");
+  expect(w).toHaveLength(1);
+  expect(w[0].elementId).toBe(d.elements[0].id);
 });
 
 test("output contains only pure printer colours", async () => {
@@ -87,4 +97,13 @@ test("dose table and barcode render; invalid barcode is flagged", async () => {
   expect(pixels(r.canvas, boxMm(1, 16, 40, 10)).dark).toBeGreaterThan(100);
   const bad = doc(40, 20, [{ type: "barcode", x: 1, y: 1, w: 30, h: 10, data: "notdigits", format: "EAN13" }]);
   expect((await renderLabel(bad, {}, opts)).warnings.map((w) => w.kind)).toContain("invalid-code");
+});
+
+test("shading stays crisp at fractional positions (peptide band)", async () => {
+  for (const [x, y] of [[3, 9.8], [2.8, 5.8], [4, 12]]) {
+    const d = doc(40, 20, [{ type: "rect", x, y, w: 15, h: 4, fill: "shade25", strokeMm: 0 }]);
+    const p = pixels((await renderLabel(d, {}, opts)).canvas, boxMm(x + 0.5, y + 0.5, 14, 3));
+    expect(p.dark / p.total, `${x},${y}`).toBeGreaterThan(0.18);
+    expect(p.dark / p.total, `${x},${y}`).toBeLessThan(0.32);
+  }
 });
