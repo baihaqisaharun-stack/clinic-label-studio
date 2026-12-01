@@ -4,6 +4,7 @@
   import { loadAppState, toast } from "./lib/store/app";
   import Editor from "./routes/Editor.svelte";
   import Print from "./routes/Print.svelte";
+  import Batch from "./routes/Batch.svelte";
 
   onMount(() => {
     void loadAppState();
@@ -18,6 +19,10 @@
   {:else if $route.name === "print"}
     {#key $route.params.id}
       <Print id={$route.params.id} />
+    {/key}
+  {:else if $route.name === "batch"}
+    {#key $route.params.id}
+      <Batch id={$route.params.id} />
     {/key}
   {:else}
     <header class="topbar"><h1>Clinic Label Studio</h1></header>
