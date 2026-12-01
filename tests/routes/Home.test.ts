@@ -1,0 +1,52 @@
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/svelte";
+import { db, listTemplates, saveTemplate, addHistory } from "../../src/lib/store/db";
+import { newDoc } from "../../src/lib/doc/model";
+
+vi.mock("../../src/lib/render/renderLabel", () => ({
+  renderLabel: vi.fn(async () => ({ canvas: document.createElement("canvas"), warnings: [] })),
+}));
+vi.mock("../../src/lib/print/instance", async () => {
+  const { writable } = await import("svelte/store");
+  return { printer: { state: writable({ status: "unsupported", densityRange: [1, 5], densityDefault: 3 }), detectedLabel: writable(null), connect: vi.fn(), disconnect: vi.fn(), printPages: vi.fn() } };
+});
+import Home from "../../src/routes/Home.svelte";
+
+beforeEach(async () => {
+  await Promise.all(db.tables.map((t) => t.clear()));
+  window.location.hash = "";
+});
+
+test("lists the seven built-in templates", async () => {
+  render(Home);
+  const section = await screen.findByRole("region", { name: "Start from a template" });
+  await waitFor(() => expect(within(section).getAllByRole("article")).toHaveLength(7));
+});
+
+test("Edit on a built-in creates a copy and opens it", async () => {
+  render(Home);
+  const section = await screen.findByRole("region", { name: "Start from a template" });
+  const card = (await within(section).findAllByRole("article"))[0];
+  await fireEvent.click(within(card).getByRole("button", { name: "Edit" }));
+  await waitFor(async () => expect(await listTemplates()).toHaveLength(1));
+  const copy = (await listTemplates())[0];
+  expect(copy.id).not.toBe("peptide-40x20");
+  expect(window.location.hash).toBe(`#/edit/${copy.id}`);
+});
+
+test("my labels and recent prints appear; delete asks first", async () => {
+  const d = await saveTemplate(newDoc(40, 20, "My vial"));
+  await addHistory({ docSnapshot: d, values: { patient: "Ali" }, copies: 2, printedAt: "2026-12-01T10:00:00.000Z" });
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  render(Home);
+  const mine = await screen.findByRole("region", { name: "My labels" });
+  expect(await within(mine).findByText("My vial")).toBeInTheDocument();
+  const recent = screen.getByRole("region", { name: "Recent prints" });
+  expect(await within(recent).findByText(/Ali/)).toBeInTheDocument();
+  await fireEvent.click(within(mine).getByRole("button", { name: "Delete" }));
+  await waitFor(async () => expect(await listTemplates()).toHaveLength(0));
+});
+
+test("unsupported browser banner", async () => {
+  render(Home);
+  expect(await screen.findByText(/open this app in Chrome on Android/i)).toBeInTheDocument();
+});

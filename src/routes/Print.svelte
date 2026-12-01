@@ -4,6 +4,7 @@
   import { addHistory, getHistory, getTemplate, listDrugs, recentValues, rememberValue, type Drug } from "../lib/store/db";
   import { profile, settings, showToast } from "../lib/store/app";
   import { getBuiltin } from "../lib/templates/builtin";
+  import { buildTestPage } from "../lib/templates/testPage";
   import type { FieldDef, LabelDoc } from "../lib/doc/model";
   import { extractFieldKeys, resolveValues } from "../lib/doc/fields";
   import { todayLocal } from "../lib/doc/dates";
@@ -65,6 +66,9 @@
       d = h?.docSnapshot;
       start = { ...(h?.values ?? {}) };
       if (h) copies = h.copies;
+    } else if (/^testpage-\d+(\.\d+)?x\d+(\.\d+)?$/.test(id)) {
+      const [w, h] = id.slice(9).split("x").map(Number);
+      d = buildTestPage(w, h);
     } else d = (await getTemplate(id)) ?? getBuiltin(id);
     if (!d) {
       notFound = true;
