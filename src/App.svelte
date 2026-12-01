@@ -3,6 +3,7 @@
   import { route } from "./router";
   import { loadAppState, toast } from "./lib/store/app";
   import Editor from "./routes/Editor.svelte";
+  import Print from "./routes/Print.svelte";
 
   onMount(() => {
     void loadAppState();
@@ -13,6 +14,10 @@
   {#if $route.name === "edit"}
     {#key $route.params.id}
       <Editor id={$route.params.id} />
+    {/key}
+  {:else if $route.name === "print"}
+    {#key $route.params.id}
+      <Print id={$route.params.id} />
     {/key}
   {:else}
     <header class="topbar"><h1>Clinic Label Studio</h1></header>
