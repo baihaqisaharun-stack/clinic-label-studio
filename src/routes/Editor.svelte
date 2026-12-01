@@ -131,12 +131,14 @@
     const d = doc;
     rebuilding = true;
     await ensureFonts();
+    // Work out the zoom first: objects must be built at the same scale the canvas uses.
+    const sc = computeScale(d);
     const values = editorValues(d, $profile);
     const objs: fabric.FabricObject[] = [];
     const ws: RenderWarning[] = [];
     for (const el of d.elements) {
       if (el.hidden) continue;
-      const b = await elementToFabric(el, scale, values, $profile);
+      const b = await elementToFabric(el, sc, values, $profile);
       if (my !== rebuildToken) return;
       ws.push(...b.warnings);
       if (!b.obj) continue;
@@ -144,7 +146,7 @@
       objs.push(b.obj);
     }
     if (my !== rebuildToken) return;
-    scale = computeScale(d);
+    scale = sc;
     fc.discardActiveObject();
     fc.clear();
     fc.setDimensions({ width: d.widthMm * scale, height: d.heightMm * scale });

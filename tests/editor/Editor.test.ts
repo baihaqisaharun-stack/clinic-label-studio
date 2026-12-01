@@ -61,3 +61,20 @@ test("opening a built-in template id creates an editable copy", async () => {
   expect(all[0].builtin).toBe(false);
   expect(all[0].name).toBe("Medicine / dispensing");
 });
+
+test("after a size change, elements are drawn at the new zoom", async () => {
+  const { container } = render(Editor, { props: { id: "doc1" } });
+  await screen.findByRole("button", { name: "Text" });
+  await fireEvent.click(screen.getByRole("button", { name: /40 × 20/ }));
+  await fireEvent.click(await screen.findByRole("button", { name: "50 × 30 mm" }));
+  await fireEvent.click(screen.getByRole("button", { name: "Apply size" }));
+  await new Promise((r) => setTimeout(r, 400));
+  const lower = container.querySelector("canvas.lower-canvas") as HTMLCanvasElement;
+  const scale = lower.width / 50; // px per mm after the change
+  const g = lower.getContext("2d")!;
+  // The peptide side bar spans x 0.5–2.3 mm. Just right of it (2.8 mm) must be white,
+  // just inside it (1.4 mm) must be black — at the *new* scale.
+  const at = (mm: number) => Array.from(g.getImageData(Math.round(mm * scale), Math.round(10 * scale), 1, 1).data).slice(0, 3);
+  expect(at(1.4)).toEqual([0, 0, 0]);
+  expect(at(2.8)).toEqual([255, 255, 255]);
+});
