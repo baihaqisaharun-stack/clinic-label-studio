@@ -10,7 +10,7 @@ function fakeClient(opts: { failOnPage?: number } = {}) {
   let pageCalls = 0;
   const task = {
     printInit: vi.fn(async () => {}),
-    printPage: vi.fn(async () => {
+    printPage: vi.fn(async (_img: unknown, _copies: number) => {
       pageCalls++;
       if (opts.failOnPage === pageCalls) throw new Error("Lid open");
     }),

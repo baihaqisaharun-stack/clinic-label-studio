@@ -5,7 +5,7 @@ import type { FillStyle, InkColor, LabelElement } from "../doc/model";
 import { fillText, type ClinicProfile } from "../doc/fields";
 import { ditherToMono } from "../print/rasterize";
 import { checkFixed, fitText } from "./autofit";
-import iconData from "./iconData.json";
+import { ICONS, iconMarkup } from "./icons";
 
 export type RenderWarningKind = "text-overflow" | "out-of-bounds" | "over-width" | "missing-image" | "invalid-code";
 export interface RenderWarning {
@@ -16,7 +16,7 @@ export interface RenderWarning {
 /** Warnings that must stop a print. */
 export const BLOCKING: RenderWarningKind[] = ["text-overflow", "invalid-code"];
 
-export const ICON_NAMES = Object.keys(iconData as Record<string, unknown>).sort();
+export { ICON_NAMES } from "./icons";
 export const INK: Record<InkColor, string> = { black: "#000000", red: "#ff0000" };
 const INVERT_PAD_MM = 0.6;
 
@@ -202,9 +202,8 @@ export async function elementToFabric(el: LabelElement, scale: number, values: R
       }
     }
     case "icon": {
-      const nodes = (iconData as Record<string, [string, Record<string, string>][]>)[el.icon];
-      if (!nodes) return tag(null);
-      const body = nodes.map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("");
+      if (!ICONS[el.icon]) return tag(null);
+      const body = iconMarkup(el.icon);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
       const { objects, options } = await fabric.loadSVGFromString(svg);
       const g = fabric.util.groupSVGElements(objects.filter(Boolean) as fabric.FabricObject[], options);

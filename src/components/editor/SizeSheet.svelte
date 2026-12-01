@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import Sheet from "../Sheet.svelte";
   import { LABEL_PRESETS, validateSize } from "../../lib/label/units";
 
@@ -18,9 +19,10 @@
     onclose: () => void;
   } = $props();
 
-  let w = $state(widthMm);
-  let h = $state(heightMm);
-  let mode = $state(colorMode);
+  // The sheet edits a draft that starts from the current size.
+  let w = $state(untrack(() => widthMm));
+  let h = $state(untrack(() => heightMm));
+  let mode = $state(untrack(() => colorMode));
   const check = $derived(validateSize(w, h, maxPrintWidthMm));
 </script>
 
