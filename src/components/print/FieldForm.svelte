@@ -29,6 +29,8 @@
       </div>
     {:else if f.type === "date"}
       <label class="field">{f.label}{f.required ? " *" : ""}<input type="date" value={inputs[f.key] ?? ""} oninput={(e) => onset(f.key, val(e))} /></label>
+    {:else if f.multiline}
+      <label class="field">{f.label}{f.required ? " *" : ""}<textarea rows="4" value={inputs[f.key] ?? ""} placeholder={f.default ?? ""} oninput={(e) => onset(f.key, (e.currentTarget as HTMLTextAreaElement).value)}></textarea></label>
     {:else}
       <label class="field">{f.label}{f.required ? " *" : ""}
         <input

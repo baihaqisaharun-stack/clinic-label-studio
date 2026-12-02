@@ -89,3 +89,17 @@ export function doseTable(vialMg: number, waterMl: number, dosesMg: number[]): {
     .filter(valid)
     .map((mg) => ({ dose: `${num(mg, 3)} mg`, units: `${round(((mg * 1000) / ((vialMg * 1000) / waterMl)) * UNITS_PER_ML, 1).toFixed(1)} units` }));
 }
+
+/** Lines like "1 mg = 20.0 units", for a `{dose_table}` field. */
+export function doseTableText(vialMg: number, waterMl: number, dosesMg: number[]): string {
+  return doseTable(vialMg, waterMl, dosesMg)
+    .map((r) => `${r.dose} = ${r.units}`)
+    .join("\n");
+}
+
+/** "1, 1.5, 2" → [1, 1.5, 2]. With semicolons, commas are read as decimal commas ("0,25; 0,5"). */
+export function parseDoseList(s: string): number[] {
+  const parts = s.includes(";") ? s.split(";").map((p) => p.replace(",", ".")) : s.split(/[,\s]+/);
+  return parts.map((p) => Number(p.trim())).filter((n) => p_ok(n));
+}
+const p_ok = (n: number) => Number.isFinite(n) && n > 0;

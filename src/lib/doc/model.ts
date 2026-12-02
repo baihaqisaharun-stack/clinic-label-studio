@@ -51,9 +51,11 @@ export interface FieldDef {
   default?: string;
   listSource?: "drugs";
   derive?: { from: string; addDays: number };
+  /** Several lines of text (e.g. a dose table). */
+  multiline?: boolean;
 }
 
-export type DocCategory = "peptide" | "medicine" | "vial" | "tube" | "storage" | "custom";
+export type DocCategory = "peptide" | "medicine" | "vial" | "lab" | "tube" | "storage" | "custom";
 
 export interface LabelDoc {
   id: string;

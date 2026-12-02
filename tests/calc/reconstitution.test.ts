@@ -76,3 +76,18 @@ test("doseTable lists units for mg doses", () => {
   ]);
   expect(doseTable(0, 2, [1])).toEqual([]);
 });
+
+test("doseTableText makes one line per dose for a {dose_table} field", async () => {
+  const { doseTableText } = await import("../../src/lib/calc/reconstitution");
+  expect(doseTableText(10, 2, [1, 1.5, 2])).toBe("1 mg = 20.0 units\n1.5 mg = 30.0 units\n2 mg = 40.0 units");
+  expect(doseTableText(10, 2, [])).toBe("");
+  expect(doseTableText(0, 2, [1])).toBe("");
+});
+
+test("parseDoseList accepts commas, spaces and decimal commas", async () => {
+  const { parseDoseList } = await import("../../src/lib/calc/reconstitution");
+  expect(parseDoseList("1, 1.5,2")).toEqual([1, 1.5, 2]);
+  expect(parseDoseList("0,25; 0,5")).toEqual([0.25, 0.5]);
+  expect(parseDoseList(" ")).toEqual([]);
+  expect(parseDoseList("abc, 2")).toEqual([2]);
+});

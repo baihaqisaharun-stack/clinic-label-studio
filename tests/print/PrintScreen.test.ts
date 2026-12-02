@@ -36,6 +36,7 @@ beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
   await saveTemplate({ ...getBuiltin("medicine-50x30")!, id: "m1", builtin: false });
   await saveTemplate({ ...getBuiltin("peptide-50x30")!, id: "p1", builtin: false });
+  await saveTemplate({ ...getBuiltin("peptide-40x30-table")!, id: "pt", builtin: false });
 });
 
 const printBtn = () => screen.getByRole("button", { name: /^Print/ });
@@ -80,4 +81,16 @@ test("prints and records history", async () => {
   expect(opts).toMatchObject({ colorMode: "mono", density: 3 });
   await waitFor(async () => expect(await listHistory()).toHaveLength(1));
   expect((await listHistory())[0].values.patient).toBe("Ahmad");
+});
+
+test("calculator fills a multi-line dose table without a single dose", async () => {
+  render(Print, { props: { id: "pt" } });
+  await fireEvent.input(await screen.findByLabelText("Vial (mg)"), { target: { value: "10" } });
+  await fireEvent.input(screen.getByLabelText("Water added (mL)"), { target: { value: "2" } });
+  await fireEvent.input(screen.getByLabelText(/^Dose table doses/), { target: { value: "1, 1.5, 2" } });
+  await fireEvent.click(await screen.findByRole("button", { name: "Use these values" }));
+  const box = screen.getByLabelText(/^Dose table \(use the calculator\)/);
+  expect(box.tagName).toBe("TEXTAREA");
+  await waitFor(() => expect(box).toHaveValue("1 mg = 20.0 units\n1.5 mg = 30.0 units\n2 mg = 40.0 units"));
+  expect(screen.getByLabelText(/^Amount per vial/)).toHaveValue("10 mg");
 });

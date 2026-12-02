@@ -4,7 +4,7 @@
   import { renderLabel } from "../lib/render/renderLabel";
   import { resolveValues } from "../lib/doc/fields";
   import { todayLocal } from "../lib/doc/dates";
-  import { SAMPLE_VALUES } from "../lib/templates/builtin";
+  import { sampleValuesFor } from "../lib/templates/builtin";
   import { profile, settings } from "../lib/store/app";
   import { get } from "svelte/store";
 
@@ -20,7 +20,7 @@
     try {
       const p = get(profile);
       const prof = { ...p, name: p.name || "Your Clinic", phone: p.phone || "03-0000 0000" };
-      const vals = sample ? resolveValues(doc, SAMPLE_VALUES, { today: todayLocal(), profile: prof }).values : resolveValues(doc, {}, { today: todayLocal(), profile: prof }).values;
+      const vals = sample ? resolveValues(doc, sampleValuesFor(doc.id), { today: todayLocal(), profile: prof }).values : resolveValues(doc, {}, { today: todayLocal(), profile: prof }).values;
       const r = await renderLabel(doc, vals, { maxPrintWidthMm: get(settings).maxPrintWidthMm, profile: prof, dpi: 150 });
       thumb = r.canvas.toDataURL("image/png");
     } catch {
