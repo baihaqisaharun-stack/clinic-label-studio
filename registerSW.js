@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/clinic-label-studio/sw.js', { scope: '/clinic-label-studio/' })})}
