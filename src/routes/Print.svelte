@@ -21,6 +21,7 @@
 
   const CALC_KEYS = ["vial_mg", "water_ml", "conc_mcg_ml", "dose_units", "dose_ml"];
   const st = printer.state;
+  const det = printer.detectedLabel;
 
   let doc = $state.raw<LabelDoc | null>(null);
   let notFound = $state(false);
@@ -57,6 +58,11 @@
     return out;
   });
   const notices = $derived(warnings.filter((w) => !BLOCKING.includes(w.kind)));
+  const rollMismatch = $derived(
+    doc && $det && ($det.widthMm !== doc.widthMm || $det.heightMm !== doc.heightMm)
+      ? `Loaded roll is ${$det.widthMm} × ${$det.heightMm} mm but this label is ${doc.widthMm} × ${doc.heightMm} mm. Change the roll, or edit the label size.`
+      : null,
+  );
 
   onMount(async () => {
     let d: LabelDoc | undefined;
@@ -150,6 +156,7 @@
     <PrinterChip />
     <h2 class="name">{doc.name} <span class="muted">· {doc.widthMm}×{doc.heightMm} mm{doc.colorMode === "redblack" ? " · red+black (beta)" : ""}</span></h2>
     <PreviewCanvas canvas={preview} busy={rendering} />
+    {#if rollMismatch}<div class="roll" role="status">{rollMismatch}</div>{/if}
     {#if notices.length}<ul class="notes">{#each notices as w}<li>{w.message}</li>{/each}</ul>{/if}
 
     {#if showCalc}<CalcPanel onuse={(f) => (inputs = { ...inputs, ...f })} />{/if}
@@ -185,6 +192,7 @@
   .name { font-size: 18px; margin: 4px 0 0; }
   .notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
   .notes li { background: #fff7ed; color: #9a3412; padding: 6px 10px; border-radius: 8px; }
+  .roll { background: #fef3c7; color: #78350f; border: 1px solid #fcd34d; padding: 10px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; }
   .opts { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: end; }
   .opts input[type="range"] { padding: 0; border: 0; accent-color: var(--brand); }
   .small { font-size: 12px; }

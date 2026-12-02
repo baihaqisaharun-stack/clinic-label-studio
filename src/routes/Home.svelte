@@ -4,7 +4,7 @@
   import { deleteTemplate, listHistory, listTemplates, type HistoryEntry } from "../lib/store/db";
   import { settings } from "../lib/store/app";
   import { copyBuiltin, createBlank, duplicate } from "../lib/store/newLabel";
-  import type { LabelDoc } from "../lib/doc/model";
+  import type { DocCategory, LabelDoc } from "../lib/doc/model";
   import { BUILTIN_TEMPLATES } from "../lib/templates/builtin";
   import { printer } from "../lib/print/instance";
   import PrinterChip from "../components/PrinterChip.svelte";
@@ -19,7 +19,27 @@
   let showNew = $state(false);
   let query = $state("");
 
-  const filteredBuiltins = $derived(BUILTIN_TEMPLATES.filter((t) => t.name.toLowerCase().includes(query.toLowerCase())));
+  const CATS: { id: "all" | DocCategory; label: string }[] = [
+    { id: "all", label: "All" },
+    { id: "peptide", label: "Peptide" },
+    { id: "medicine", label: "Medicine" },
+    { id: "vial", label: "Vial" },
+    { id: "lab", label: "Lab" },
+    { id: "storage", label: "Storage" },
+  ];
+  let cat = $state<"all" | DocCategory>("all");
+  let fitsOnly = $state(false);
+  let fitsTouched = false;
+  $effect(() => {
+    // Turn on "fits roll" automatically when a roll is detected, unless the user switched it off.
+    if (!fitsTouched) fitsOnly = !!$det;
+  });
+  const fits = (t: LabelDoc) => !!$det && t.widthMm === $det.widthMm && t.heightMm === $det.heightMm;
+  const filteredBuiltins = $derived(
+    BUILTIN_TEMPLATES.filter((t) => t.name.toLowerCase().includes(query.toLowerCase()))
+      .filter((t) => cat === "all" || t.category === cat)
+      .filter((t) => !fitsOnly || !$det || fits(t)),
+  );
   const filteredMine = $derived(mine.filter((t) => t.name.toLowerCase().includes(query.toLowerCase())));
 
   async function load() {
@@ -108,12 +128,23 @@
 
   <section id="templates" aria-label="Start from a template">
     <h2>Start from a template</h2>
+    <div class="chips">
+      {#if $det}
+        <button class="chip fit" class:on={fitsOnly} aria-pressed={fitsOnly} onclick={() => ((fitsTouched = true), (fitsOnly = !fitsOnly))}>✓ Fits roll {$det.widthMm}×{$det.heightMm}</button>
+      {/if}
+      {#each CATS as c (c.id)}
+        <button class="chip" class:on={cat === c.id} aria-pressed={cat === c.id} onclick={() => (cat = c.id)}>{c.label}</button>
+      {/each}
+    </div>
+    {#if !filteredBuiltins.length}
+      <p class="muted empty">No template {fitsOnly && $det ? `for a ${$det.widthMm}×${$det.heightMm} roll` : "here"} yet. Tap <strong>New label</strong> to make one{fitsOnly && $det ? " at this size" : ""}, or turn off the filter.</p>
+    {/if}
     <div class="grid">
       {#each filteredBuiltins as t (t.id)}
         <TemplateCard doc={t} sample actions={[
           { label: "Print", primary: true, run: () => go(`/print/${t.id}`) },
           { label: "Edit", run: () => editBuiltin(t.id) },
-        ]} />
+        ]} subtitle={fits(t) ? "fits roll" : ""} />
       {/each}
     </div>
   </section>
@@ -126,7 +157,8 @@
 {/if}
 
 <style>
-  .page { display: grid; gap: 16px; }
+  .page { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  section { min-width: 0; }
   .banner { background: #fef3c7; color: #78350f; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
   .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .qa { border: 0; background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 8px; display: grid; justify-items: center; gap: 8px; font-weight: 700; }
@@ -135,7 +167,11 @@
   .search { padding: 12px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 16px; background: white; }
   h2 { font-size: 18px; margin: 4px 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-  .empty { margin: 0; font-size: 14px; }
+  .empty { margin: 0 0 10px; font-size: 14px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; -webkit-overflow-scrolling: touch; }
+  .chip { flex: none; border: 1px solid var(--line); background: white; border-radius: 99px; padding: 8px 14px; font-weight: 600; font-size: 14px; color: var(--muted); }
+  .chip.on { background: var(--brand); border-color: var(--brand); color: white; }
+  .chip.fit:not(.on) { border-color: var(--brand); color: var(--brand-dark); }
   .hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .hist li { background: white; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow); }
   .hinfo { flex: 1; display: grid; min-width: 0; font-size: 14px; }

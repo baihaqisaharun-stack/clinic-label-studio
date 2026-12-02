@@ -10,16 +10,42 @@ vi.mock("../../src/lib/print/instance", async () => {
   return { printer: { state: writable({ status: "unsupported", densityRange: [1, 5], densityDefault: 3 }), detectedLabel: writable(null), connect: vi.fn(), disconnect: vi.fn(), printPages: vi.fn() } };
 });
 import Home from "../../src/routes/Home.svelte";
+import { printer } from "../../src/lib/print/instance";
+import type { Writable } from "svelte/store";
+const detected = printer.detectedLabel as unknown as Writable<{ widthMm: number; heightMm: number; remaining?: number } | null>;
 
 beforeEach(async () => {
+  detected.set(null);
   await Promise.all(db.tables.map((t) => t.clear()));
   window.location.hash = "";
 });
 
-test("lists the seven built-in templates", async () => {
+test("lists all built-in templates", async () => {
   render(Home);
   const section = await screen.findByRole("region", { name: "Start from a template" });
-  await waitFor(() => expect(within(section).getAllByRole("article")).toHaveLength(7));
+  await waitFor(() => expect(within(section).getAllByRole("article")).toHaveLength(21));
+});
+
+test("category chips filter the templates", async () => {
+  render(Home);
+  const section = await screen.findByRole("region", { name: "Start from a template" });
+  await fireEvent.click(within(section).getByRole("button", { name: "Medicine" }));
+  await waitFor(() => expect(within(section).getAllByRole("article")).toHaveLength(5));
+  await fireEvent.click(within(section).getByRole("button", { name: "Lab" }));
+  await waitFor(() => expect(within(section).getAllByRole("article")).toHaveLength(3));
+  await fireEvent.click(within(section).getByRole("button", { name: "All" }));
+  await waitFor(() => expect(within(section).getAllByRole("article")).toHaveLength(21));
+});
+
+test("with a roll detected, templates that fit it are offered first", async () => {
+  detected.set({ widthMm: 40, heightMm: 30, remaining: 180 });
+  render(Home);
+  const section = await screen.findByRole("region", { name: "Start from a template" });
+  const fits = within(section).getByRole("button", { name: /Fits roll 40×30/ });
+  expect(fits).toHaveAttribute("aria-pressed", "true");
+  await waitFor(() => expect(within(section).getAllByRole("article")).toHaveLength(4));
+  await fireEvent.click(fits);
+  await waitFor(() => expect(within(section).getAllByRole("article")).toHaveLength(21));
 });
 
 test("Edit on a built-in creates a copy and opens it", async () => {

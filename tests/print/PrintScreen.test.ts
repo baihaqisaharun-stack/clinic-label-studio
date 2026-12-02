@@ -94,3 +94,11 @@ test("calculator fills a multi-line dose table without a single dose", async () 
   await waitFor(() => expect(box).toHaveValue("1 mg = 20.0 units\n1.5 mg = 30.0 units\n2 mg = 40.0 units"));
   expect(screen.getByLabelText(/^Amount per vial/)).toHaveValue("10 mg");
 });
+
+test("warns when the loaded roll doesn't match the label", async () => {
+  const { printer } = await import("../../src/lib/print/instance");
+  (printer.detectedLabel as unknown as import("svelte/store").Writable<unknown>).set({ widthMm: 40, heightMm: 30 });
+  render(Print, { props: { id: "m1" } });
+  expect(await screen.findByText(/Loaded roll is 40 × 30 mm but this label is 50 × 30 mm/)).toBeInTheDocument();
+  (printer.detectedLabel as unknown as import("svelte/store").Writable<unknown>).set(null);
+});
