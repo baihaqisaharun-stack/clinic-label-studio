@@ -49,7 +49,7 @@ npm run build      # production build in dist/
 - Dexie (IndexedDB)
 - vite-plugin-pwa
 
-**Deploy:** pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`. In the repo, set Settings → Pages → Source to **GitHub Actions**.
+**Deploy:** every push to `main` runs the tests, builds the app and publishes `dist/` to the `gh-pages` branch (`.github/workflows/deploy.yml`). GitHub Pages serves that branch (Settings → Pages → Deploy from a branch → `gh-pages` / root). The app lives at `https://<user>.github.io/clinic-label-studio/`; if you rename the repo, change `base` in `vite.config.ts` to match.
 
 Design: `docs/2026-12-01-clinic-label-studio-design.md` · Plan: `docs/superpowers/plans/2026-12-01-clinic-label-studio.md`
 
