@@ -83,3 +83,11 @@ test("unsupported browser banner", async () => {
   render(Home);
   expect(await screen.findByText(/open this app in Chrome on Android/i)).toBeInTheDocument();
 });
+
+test("a 30×30 roll also offers 30×15 templates as 2-in-1", async () => {
+  detected.set({ widthMm: 30, heightMm: 30 });
+  render(Home);
+  const section = await screen.findByRole("region", { name: "Start from a template" });
+  await waitFor(() => expect(within(section).getAllByRole("article").length).toBe(count((t) => t.widthMm === 30 && (t.heightMm === 30 || t.heightMm === 15))));
+  expect(within(section).getAllByText(/2-in-1/).length).toBeGreaterThan(0);
+});

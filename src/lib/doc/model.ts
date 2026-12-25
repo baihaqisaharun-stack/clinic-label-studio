@@ -71,6 +71,8 @@ export interface LabelDoc {
   fields: FieldDef[];
   updatedAt: string;
   builtin?: boolean;
+  /** 2-in-1 sticker: the design is printed twice, one below the other. */
+  twoUp?: { gapMm: number; flip: boolean };
 }
 
 export function uid(prefix = "e"): string {

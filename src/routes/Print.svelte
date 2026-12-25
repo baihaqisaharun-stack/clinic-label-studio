@@ -8,6 +8,7 @@
   import type { FieldDef, LabelDoc } from "../lib/doc/model";
   import { extractFieldKeys, resolveValues } from "../lib/doc/fields";
   import { todayLocal } from "../lib/doc/dates";
+  import { fitsRoll, printSize } from "../lib/doc/printSize";
   import { renderLabel } from "../lib/render/renderLabel";
   import { BLOCKING, type RenderWarning } from "../lib/render/elementToFabric";
   import { printer } from "../lib/print/instance";
@@ -35,6 +36,8 @@
   let rendering = $state(true);
   let printing = $state(false);
   let error = $state<string | null>(null);
+  let twoUpOn = $state(false);
+  let twoUpTouched = false;
   let renderTimer: ReturnType<typeof setTimeout> | undefined;
   let renderToken = 0;
 
@@ -58,11 +61,19 @@
     return out;
   });
   const notices = $derived(warnings.filter((w) => !BLOCKING.includes(w.kind)));
-  const rollMismatch = $derived(
-    doc && $det && ($det.widthMm !== doc.widthMm || $det.heightMm !== doc.heightMm)
-      ? `Loaded roll is ${$det.widthMm} × ${$det.heightMm} mm but this label is ${doc.widthMm} × ${doc.heightMm} mm. Change the roll, or edit the label size.`
-      : null,
-  );
+  /** The doc as it will print: with or without the 2-in-1 copy. */
+  const printDoc = $derived(doc ? (twoUpOn ? { ...doc, twoUp: doc.twoUp ?? { gapMm: 0, flip: false } } : { ...doc, twoUp: undefined }) : null);
+  const canTwoUp = $derived(!!doc && (!!doc.twoUp || fitsRoll({ ...doc, twoUp: undefined }, $det) === "twoUp"));
+  $effect(() => {
+    // Default: on for 2-in-1 designs, and for a single sticker when the loaded roll holds two of it.
+    if (!doc || twoUpTouched) return;
+    twoUpOn = !!doc.twoUp || fitsRoll({ ...doc, twoUp: undefined }, $det) === "twoUp";
+  });
+  const rollMismatch = $derived.by(() => {
+    if (!printDoc || !$det || fitsRoll(printDoc, $det) === "exact") return null;
+    const p = printSize(printDoc);
+    return `Loaded roll is ${$det.widthMm} × ${$det.heightMm} mm but this label prints ${p.widthMm} × ${p.heightMm} mm. Change the roll, or edit the label size.`;
+  });
 
   onMount(async () => {
     let d: LabelDoc | undefined;
@@ -93,7 +104,7 @@
 
   $effect(() => {
     // re-render the preview shortly after any change
-    const d = doc;
+    const d = printDoc;
     const values = resolved.values;
     const max = $settings.maxPrintWidthMm;
     const prof = $profile;
@@ -132,7 +143,7 @@
     try {
       const task = $settings.printTask === "auto" ? undefined : $settings.printTask;
       await printer.printPages([{ canvas: preview, copies: Math.max(1, Math.min(99, Math.round(copies))), label: doc.name }], { density, colorMode: doc.colorMode, printTask: task });
-      await addHistory({ docSnapshot: doc, values: { ...inputs }, copies, printedAt: new Date().toISOString() });
+      await addHistory({ docSnapshot: printDoc ?? doc, values: { ...inputs }, copies, printedAt: new Date().toISOString() });
       for (const f of formFields) if ((f.type === "text" || f.type === "list") && inputs[f.key]) await rememberValue(f.key, inputs[f.key]);
       showToast(copies > 1 ? `Printed ${copies} labels` : "Printed");
     } catch (e) {
@@ -154,8 +165,11 @@
     <div class="card">Label not found. <button class="btn" onclick={() => go("/")}>Home</button></div>
   {:else if doc}
     <PrinterChip />
-    <h2 class="name">{doc.name} <span class="muted">· {doc.widthMm}×{doc.heightMm} mm{doc.colorMode === "redblack" ? " · red+black (beta)" : ""}</span></h2>
+    <h2 class="name">{doc.name} <span class="muted">· {doc.widthMm}×{doc.heightMm} mm{printDoc?.twoUp ? ` · 2-in-1 · prints ${printSize(printDoc).widthMm}×${printSize(printDoc).heightMm} mm` : ""}{doc.colorMode === "redblack" ? " · red+black (beta)" : ""}</span></h2>
     <PreviewCanvas canvas={preview} busy={rendering} />
+    {#if canTwoUp}
+      <label class="twoup card"><input type="checkbox" checked={twoUpOn} onchange={(e) => ((twoUpTouched = true), (twoUpOn = (e.currentTarget as HTMLInputElement).checked))} /> 2-in-1 sticker (prints twice)</label>
+    {/if}
     {#if rollMismatch}<div class="roll" role="status">{rollMismatch}</div>{/if}
     {#if notices.length}<ul class="notes">{#each notices as w}<li>{w.message}</li>{/each}</ul>{/if}
 
@@ -192,6 +206,8 @@
   .name { font-size: 18px; margin: 4px 0 0; }
   .notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
   .notes li { background: #fff7ed; color: #9a3412; padding: 6px 10px; border-radius: 8px; }
+  .twoup { display: flex; align-items: center; gap: 10px; font-weight: 600; padding: 12px 14px; }
+  .twoup input { width: 20px; height: 20px; accent-color: var(--brand); }
   .roll { background: #fef3c7; color: #78350f; border: 1px solid #fcd34d; padding: 10px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; }
   .opts { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: end; }
   .opts input[type="range"] { padding: 0; border: 0; accent-color: var(--brand); }

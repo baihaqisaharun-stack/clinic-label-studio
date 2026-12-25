@@ -63,3 +63,8 @@ Calls made during the build on Dr Baihaqi's behalf, each with what it costs if w
 - Ruling: pinch-zoom deferred; −/+/Fit buttons (100–400%) instead. Cost: less natural on phones.
 - Ruling: template thumbnails render only when scrolled into view. Cost: a brief blank card while scrolling.
 - Fixed: a redraw that finished after leaving the editor touched the closed canvas (unhandled error). Caught by the suite.
+
+## 26 Dec 2026: 2-in-1 stickers
+- Ruling: a 2-in-1 label stores `twoUp {gapMm, flip}` on the doc; you edit one half and the renderer draws the second copy. Gap defaults to 0 mm, flip defaults to off.
+- Ruling: on the Print screen, a single label that fits twice on the loaded roll gets 2-in-1 switched on by default, and you can switch it off. History saves the doc as printed, so a reprint keeps 2-in-1.
+- Deferred: a different batch row on each half is out of scope.

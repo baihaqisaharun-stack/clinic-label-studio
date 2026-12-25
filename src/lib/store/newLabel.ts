@@ -3,9 +3,10 @@ import { getBuiltin } from "../templates/builtin";
 import { uid } from "../doc/model";
 import { saveTemplate } from "./db";
 
-export async function createBlank(widthMm: number, heightMm: number, colorMode: "mono" | "redblack" = "mono") {
+export async function createBlank(widthMm: number, heightMm: number, colorMode: "mono" | "redblack" = "mono", twoUp?: { gapMm: number; flip: boolean }) {
   const d = newDoc(widthMm, heightMm);
   d.colorMode = colorMode;
+  if (twoUp) d.twoUp = twoUp;
   return saveTemplate(d);
 }
 

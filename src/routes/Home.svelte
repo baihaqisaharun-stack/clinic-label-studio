@@ -6,6 +6,7 @@
   import { copyBuiltin, createBlank, duplicate } from "../lib/store/newLabel";
   import type { LabelDoc } from "../lib/doc/model";
   import { CHIP_FILTERS } from "../lib/templates/categories";
+  import { fitsRoll } from "../lib/doc/printSize";
   import { BUILTIN_TEMPLATES } from "../lib/templates/builtin";
   import { printer } from "../lib/print/instance";
   import PrinterChip from "../components/PrinterChip.svelte";
@@ -28,7 +29,8 @@
     // Turn on "fits roll" automatically when a roll is detected, unless the user switched it off.
     if (!fitsTouched) fitsOnly = !!$det;
   });
-  const fits = (t: LabelDoc) => !!$det && t.widthMm === $det.widthMm && t.heightMm === $det.heightMm;
+  const fits = (t: LabelDoc) => fitsRoll(t, $det) !== "no";
+  const fitNote = (t: LabelDoc) => (fitsRoll(t, $det) === "twoUp" ? "fits roll · 2-in-1" : fits(t) ? "fits roll" : "");
   const filteredBuiltins = $derived(
     BUILTIN_TEMPLATES.filter((t) => t.name.toLowerCase().includes(query.toLowerCase()))
       .filter((t) => chip.match(t.category))
@@ -55,9 +57,9 @@
     await duplicate(d);
     await load();
   }
-  async function createNew(s: { widthMm: number; heightMm: number; colorMode: "mono" | "redblack" }) {
+  async function createNew(s: { widthMm: number; heightMm: number; colorMode: "mono" | "redblack"; twoUp?: { gapMm: number; flip: boolean } }) {
     showNew = false;
-    const d = await createBlank(s.widthMm, s.heightMm, s.colorMode);
+    const d = await createBlank(s.widthMm, s.heightMm, s.colorMode, s.twoUp);
     go(`/edit/${d.id}`);
   }
   const fmt = (iso: string) => new Date(iso).toLocaleString("en-MY", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -138,7 +140,7 @@
         <TemplateCard doc={t} sample actions={[
           { label: "Print", primary: true, run: () => go(`/print/${t.id}`) },
           { label: "Edit", run: () => editBuiltin(t.id) },
-        ]} subtitle={fits(t) ? "fits roll" : ""} />
+        ]} subtitle={fitNote(t)} />
       {/each}
     </div>
   </section>

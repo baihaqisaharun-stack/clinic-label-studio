@@ -1,5 +1,5 @@
 import { renderLabel } from "../../src/lib/render/renderLabel";
-import { doc, pixels, profile, boxMm, tinyPngDataUrl } from "./helpers";
+import { doc, pixels, profile, boxMm, tinyPngDataUrl, dots } from "./helpers";
 
 const opts = { maxPrintWidthMm: 48, profile };
 
@@ -106,4 +106,31 @@ test("shading stays crisp at fractional positions (peptide band)", async () => {
     expect(p.dark / p.total, `${x},${y}`).toBeGreaterThan(0.18);
     expect(p.dark / p.total, `${x},${y}`).toBeLessThan(0.32);
   }
+});
+
+describe("2-in-1 stickers", () => {
+  const mark = () => doc(30, 15, [{ type: "rect", x: 1, y: 1, w: 5, h: 3, fill: "solid", strokeMm: 0 }]);
+  const at = (c: HTMLCanvasElement, xMm: number, yMm: number) => Array.from(c.getContext("2d")!.getImageData(dots(xMm), dots(yMm), 1, 1).data).slice(0, 3);
+
+  test("copy prints the design twice, one below the other", async () => {
+    const r = await renderLabel({ ...mark(), twoUp: { gapMm: 0, flip: false } }, {}, opts);
+    expect([r.canvas.width, r.canvas.height]).toEqual([354, 354]);
+    expect(at(r.canvas, 2, 2)).toEqual([0, 0, 0]);
+    expect(at(r.canvas, 2, 17)).toEqual([0, 0, 0]);
+    expect(at(r.canvas, 28, 28)).toEqual([255, 255, 255]);
+  });
+
+  test("flip turns the second copy upside down", async () => {
+    const r = await renderLabel({ ...mark(), twoUp: { gapMm: 0, flip: true } }, {}, opts);
+    expect(at(r.canvas, 2, 2)).toEqual([0, 0, 0]);
+    expect(at(r.canvas, 2, 17)).toEqual([255, 255, 255]);
+    expect(at(r.canvas, 28, 28)).toEqual([0, 0, 0]);
+  });
+
+  test("gap adds blank space between the copies", async () => {
+    const r = await renderLabel({ ...mark(), twoUp: { gapMm: 2, flip: false } }, {}, opts);
+    expect(r.canvas.height).toBe(dots(32));
+    expect(at(r.canvas, 2, 16)).toEqual([255, 255, 255]);
+    expect(at(r.canvas, 2, 19)).toEqual([0, 0, 0]);
+  });
 });

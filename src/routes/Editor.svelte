@@ -7,6 +7,7 @@
   import { getBuiltin } from "../lib/templates/builtin";
   import { newElement, uid, type FieldDef, type LabelDoc, type LabelElement } from "../lib/doc/model";
   import { extractFieldKeys } from "../lib/doc/fields";
+  import { fitsRoll } from "../lib/doc/printSize";
   import { elementToFabric, BLOCKING, type RenderWarning } from "../lib/render/elementToFabric";
   import { ensureFonts } from "../lib/render/fonts";
   import { createHistory, type History } from "../lib/editor/history";
@@ -446,7 +447,7 @@
     void rebuild();
   }
 
-  function applySize(s: { widthMm: number; heightMm: number; colorMode: "mono" | "redblack" }) {
+  function applySize(s: { widthMm: number; heightMm: number; colorMode: "mono" | "redblack"; twoUp?: { gapMm: number; flip: boolean } }) {
     if (!doc) return;
     sheet = null;
     const elements = s.colorMode === "mono" ? doc.elements.map((e) => (e.color === "red" ? { ...e, color: "black" as const } : e)) : doc.elements;
@@ -495,15 +496,20 @@
   {:else}
     <div class="sub">
       {#if doc}
-        <button class="sizechip" onclick={() => (sheet = "size")}>{doc.widthMm} × {doc.heightMm} mm{doc.colorMode === "redblack" ? " · Red+Black" : ""} ▾</button>
+        <button class="sizechip" onclick={() => (sheet = "size")}>{doc.widthMm} × {doc.heightMm} mm{doc.twoUp ? " · 2-in-1" : ""}{doc.colorMode === "redblack" ? " · Red+Black" : ""} ▾</button>
         <span class="docname">{doc.name}</span>
       {/if}
     </div>
 
-    {#if doc && $detected && ($detected.widthMm !== doc.widthMm || $detected.heightMm !== doc.heightMm)}
+    {#if doc && $detected && fitsRoll(doc, $detected) === "twoUp"}
+      <div class="banner">
+        Loaded roll is {$detected.widthMm} × {$detected.heightMm} mm: two of this label fit.
+        <button class="btn" onclick={() => doc && applySize({ widthMm: doc.widthMm, heightMm: doc.heightMm, colorMode: doc.colorMode, twoUp: { gapMm: Math.max(0, Math.round(($detected!.heightMm - doc.heightMm * 2) * 2) / 2), flip: false } })}>Make it 2-in-1</button>
+      </div>
+    {:else if doc && $detected && fitsRoll(doc, $detected) === "no"}
       <div class="banner">
         Loaded roll is {$detected.widthMm} × {$detected.heightMm} mm.
-        <button class="btn" onclick={() => doc && applySize({ widthMm: $detected!.widthMm, heightMm: $detected!.heightMm, colorMode: doc.colorMode })}>Use it</button>
+        <button class="btn" onclick={() => doc && applySize({ widthMm: $detected!.widthMm, heightMm: $detected!.heightMm, colorMode: doc.colorMode, twoUp: undefined })}>Use it</button>
       </div>
     {/if}
 
@@ -574,7 +580,7 @@
   <input type="file" accept="image/*" hidden bind:this={fileInput} onchange={onImageFile} />
 
   {#if sheet === "size" && doc}
-    <SizeSheet widthMm={doc.widthMm} heightMm={doc.heightMm} colorMode={doc.colorMode} maxPrintWidthMm={$settings.maxPrintWidthMm} onapply={applySize} onclose={() => (sheet = null)} />
+    <SizeSheet widthMm={doc.widthMm} heightMm={doc.heightMm} colorMode={doc.colorMode} twoUp={doc.twoUp} maxPrintWidthMm={$settings.maxPrintWidthMm} onapply={applySize} onclose={() => (sheet = null)} />
   {:else if sheet === "layers" && doc}
     <LayersSheet elements={doc.elements} {selectedId} onselect={(i) => ((selectedId = i), (sheet = null), void rebuild())} onmove={moveLayer} ontoggle={(i, k) => { const e = doc?.elements.find((x) => x.id === i); if (e) patchEl(i, { [k]: !e[k] }); }} onclose={() => (sheet = null)} />
   {:else if sheet === "icon"}

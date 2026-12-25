@@ -7,6 +7,7 @@
     widthMm,
     heightMm,
     colorMode,
+    twoUp = undefined,
     maxPrintWidthMm,
     onapply,
     onclose,
@@ -14,8 +15,9 @@
     widthMm: number;
     heightMm: number;
     colorMode: "mono" | "redblack";
+    twoUp?: { gapMm: number; flip: boolean };
     maxPrintWidthMm: number;
-    onapply: (s: { widthMm: number; heightMm: number; colorMode: "mono" | "redblack" }) => void;
+    onapply: (s: { widthMm: number; heightMm: number; colorMode: "mono" | "redblack"; twoUp: { gapMm: number; flip: boolean } | undefined }) => void;
     onclose: () => void;
   } = $props();
 
@@ -23,6 +25,9 @@
   let w = $state(untrack(() => widthMm));
   let h = $state(untrack(() => heightMm));
   let mode = $state(untrack(() => colorMode));
+  let two = $state(untrack(() => !!twoUp));
+  let flip = $state(untrack(() => twoUp?.flip ?? false));
+  let gap = $state(untrack(() => twoUp?.gapMm ?? 0));
   const check = $derived(validateSize(w, h, maxPrintWidthMm));
 </script>
 
@@ -45,7 +50,18 @@
     <button class:on={mode === "redblack"} onclick={() => (mode = "redblack")}>Red + Black <span class="beta">beta</span></button>
   </div>
   <p class="muted small">Red + Black needs a two-colour NIIMBOT roll.</p>
-  <button class="btn primary wide" disabled={!check.ok} onclick={() => onapply({ widthMm: +w, heightMm: +h, colorMode: mode })}>Apply size</button>
+  <div class="modes">
+    <button class:on={!two} onclick={() => (two = false)}>Single sticker</button>
+    <button class:on={two} onclick={() => (two = true)}>2-in-1 (prints twice)</button>
+  </div>
+  {#if two}
+    <div class="two">
+      <label class="check"><input type="checkbox" bind:checked={flip} /> Second copy upside down (mirror)</label>
+      <label class="field">Gap between the two stickers (mm)<input type="number" min="0" max="5" step="0.5" bind:value={gap} /></label>
+      <p class="muted small">You design one {w} × {h} mm sticker; it prints twice on a {w} × {+(h * 2 + (Number(gap) || 0)).toFixed(1).replace(/\.0$/, "")} mm label.</p>
+    </div>
+  {/if}
+  <button class="btn primary wide" disabled={!check.ok} onclick={() => onapply({ widthMm: +w, heightMm: +h, colorMode: mode, twoUp: two ? { gapMm: Math.max(0, Math.min(5, Number(gap) || 0)), flip } : undefined })}>Apply size</button>
 </Sheet>
 
 <style>
@@ -60,4 +76,6 @@
   .small { font-size: 13px; margin: 6px 0; }
   .err { color: var(--red); font-size: 13px; margin: 4px 0; }
   .wide { width: 100%; margin-top: 12px; padding: 14px; }
+  .two { display: grid; gap: 8px; margin-top: 10px; background: var(--bg); border-radius: 12px; padding: 10px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 15px; }
 </style>

@@ -56,5 +56,28 @@ export async function renderLabel(doc: LabelDoc, values: Record<string, string>,
   img.data.set(q.data);
   g.putImageData(img, 0, 0);
   canvas.dispose();
-  return { canvas: out, warnings };
+  return { canvas: doc.twoUp ? twoUp(out, doc.twoUp, dpi) : out, warnings };
+}
+
+/** 2-in-1 sticker: the single design, then a second copy below it (optionally turned 180°). */
+function twoUp(single: HTMLCanvasElement, opt: { gapMm: number; flip: boolean }, dpi: number): HTMLCanvasElement {
+  const W = single.width;
+  const h = single.height;
+  const gap = mmToDots(Math.max(0, opt.gapMm), dpi);
+  const out = document.createElement("canvas");
+  out.width = W;
+  out.height = h * 2 + gap;
+  const g = out.getContext("2d")!;
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, out.width, out.height);
+  g.drawImage(single, 0, 0);
+  if (opt.flip) {
+    g.save();
+    g.translate(W, h * 2 + gap);
+    g.rotate(Math.PI);
+    g.drawImage(single, 0, 0);
+    g.restore();
+  } else g.drawImage(single, 0, h + gap);
+  return out;
 }

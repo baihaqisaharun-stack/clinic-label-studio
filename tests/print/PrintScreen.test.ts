@@ -37,6 +37,7 @@ beforeEach(async () => {
   await saveTemplate({ ...getBuiltin("medicine-50x30")!, id: "m1", builtin: false });
   await saveTemplate({ ...getBuiltin("peptide-50x30")!, id: "p1", builtin: false });
   await saveTemplate({ ...getBuiltin("peptide-40x30-table")!, id: "pt", builtin: false });
+  await saveTemplate({ ...getBuiltin("peptide-30x15")!, id: "p30", builtin: false });
 });
 
 const printBtn = () => screen.getByRole("button", { name: /^Print/ });
@@ -99,6 +100,36 @@ test("warns when the loaded roll doesn't match the label", async () => {
   const { printer } = await import("../../src/lib/print/instance");
   (printer.detectedLabel as unknown as import("svelte/store").Writable<unknown>).set({ widthMm: 40, heightMm: 30 });
   render(Print, { props: { id: "m1" } });
-  expect(await screen.findByText(/Loaded roll is 40 × 30 mm but this label is 50 × 30 mm/)).toBeInTheDocument();
+  expect(await screen.findByText(/Loaded roll is 40 × 30 mm but this label prints 50 × 30 mm/)).toBeInTheDocument();
   (printer.detectedLabel as unknown as import("svelte/store").Writable<unknown>).set(null);
+});
+
+test("a 30×15 label on a 30×30 roll prints as 2-in-1 by default", async () => {
+  const { printer } = await import("../../src/lib/print/instance");
+  const { renderLabel } = await import("../../src/lib/render/renderLabel");
+  const det = printer.detectedLabel as unknown as import("svelte/store").Writable<unknown>;
+  det.set({ widthMm: 30, heightMm: 30 });
+  render(Print, { props: { id: "p30" } });
+  const box = await screen.findByRole("checkbox", { name: /2-in-1/ });
+  expect(box).toBeChecked();
+  expect(await screen.findByText(/2-in-1 · prints 30×30 mm/)).toBeInTheDocument();
+  await waitFor(() => expect((vi.mocked(renderLabel).mock.calls.at(-1)![0] as { twoUp?: unknown }).twoUp).toEqual({ gapMm: 0, flip: false }));
+  expect(screen.queryByText(/Loaded roll is/)).not.toBeInTheDocument();
+  await fireEvent.click(box);
+  expect(await screen.findByText(/Loaded roll is 30 × 30 mm but this label prints 30 × 15 mm/)).toBeInTheDocument();
+  det.set(null);
+});
+
+test("history keeps the 2-in-1 setting for reprints", async () => {
+  const { printer } = await import("../../src/lib/print/instance");
+  const det = printer.detectedLabel as unknown as import("svelte/store").Writable<unknown>;
+  det.set({ widthMm: 30, heightMm: 30 });
+  render(Print, { props: { id: "p30" } });
+  await fireEvent.input(await screen.findByLabelText(/^Peptide/), { target: { value: "BPC-157" } });
+  await fireEvent.input(screen.getByLabelText(/^Amount per vial/), { target: { value: "5 mg" } });
+  await waitFor(() => expect(printBtn()).toBeEnabled());
+  await fireEvent.click(printBtn());
+  await waitFor(async () => expect(await listHistory()).toHaveLength(1));
+  expect((await listHistory())[0].docSnapshot.twoUp).toEqual({ gapMm: 0, flip: false });
+  det.set(null);
 });

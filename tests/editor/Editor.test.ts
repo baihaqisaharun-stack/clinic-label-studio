@@ -147,3 +147,14 @@ test("after a size change, elements are drawn at the new zoom", async () => {
   expect(at(1.4)).toEqual([0, 0, 0]);
   expect(at(2.8)).toEqual([255, 255, 255]);
 });
+
+test("size sheet turns on 2-in-1 printing", async () => {
+  render(Editor, { props: { id: "doc1" } });
+  await fireEvent.click(await screen.findByRole("button", { name: /40 × 20/ }));
+  await fireEvent.click(await screen.findByRole("button", { name: /2-in-1/ }));
+  await fireEvent.click(screen.getByRole("checkbox", { name: /second copy upside down/i }));
+  await fireEvent.click(screen.getByRole("button", { name: "Apply size" }));
+  await fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(async () => expect((await getTemplate("doc1"))!.twoUp).toEqual({ gapMm: 0, flip: true }));
+  expect(screen.getByRole("button", { name: /40 × 20 mm · 2-in-1/ })).toBeInTheDocument();
+});
