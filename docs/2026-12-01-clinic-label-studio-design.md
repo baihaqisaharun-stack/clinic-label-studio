@@ -162,3 +162,16 @@ Dr Baihaqi's request: more varied templates, and label editing that is easier an
 - **Position tool:** align to the label edges or centre in one tap, nudge in 0.5 mm steps, and exact X/Y/W/H/rotation.
 - **Zoom:** −, + and Fit buttons. Pinch-zoom is out of scope for now.
 - The previous properties panel is still there under **More**.
+
+## 10d. 2-in-1 stickers (26 Dec 2026)
+
+Dr Baihaqi's request: a 30×30 mm roll where each label is two 30×15 stickers. You design at 30×15 and the print copies the design onto the second sticker.
+
+- `LabelDoc.twoUp?: { gapMm, flip }`. The design size stays 30×15; the print size is width × (2 × height + gap).
+- The print render draws the design twice, top and bottom. **Flip** turns the second copy 180°, for "mirror". The gap defaults to 0 mm and can be set from 0 to 5 mm.
+- The size sheet has a Layout section: Single / 2-in-1. The size chip shows "· 2-in-1".
+- Roll detection compares the **print** size. A 30×15 design on a detected 30×30 roll:
+  - the print screen turns 2-in-1 on by default (it can be switched off)
+  - the editor banner offers "Make it 2-in-1"
+  - Home's "Fits roll" filter includes 30×15 templates as 2-in-1
+- Out of scope for now: a different batch row on each half.
