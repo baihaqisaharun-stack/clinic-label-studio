@@ -53,3 +53,13 @@ Calls made during the build on Dr Baihaqi's behalf, each with what it costs if w
 ## Review
 - Final whole-project review was a self-review by the builder, not an independent reviewer.
 - fixed editor built objects at the old zoom after a size change (drag would then save wrong positions) — "after a size change, elements are drawn at the new zoom" RED→GREEN, suite 108/108
+
+## 25 Dec 2026: open-ended templates and Canva-style editor
+- Ruling: categories are fixed ids (clinic: peptide/medicine/vial/lab/signs; everyday: kitchen/organise/office/shipping/retail/events/kids/tech/qr); "Clinic" chip groups the medical ones. The old "storage" category is renamed "signs". Cost if wrong: renaming a chip later.
+- Ruling: added an IV drip and a sharps-bin template so every category has at least 3. Cost: none.
+- Ruling: no brand logos in the icon set (trademarks). Platform names appear only as editable text. Cost: none.
+- Ruling: editor default tab is Text. Selecting an element replaces the tabs with a contextual toolbar, and no tool opens until tapped (like Canva mobile). Cost: one extra tap to edit text (double-tap also works).
+- Ruling: live edits (typing, sliders) record one undo step when the field loses focus or another change is made. Cost: none.
+- Ruling: pinch-zoom deferred; −/+/Fit buttons (100–400%) instead. Cost: less natural on phones.
+- Ruling: template thumbnails render only when scrolled into view. Cost: a brief blank card while scrolling.
+- Fixed: a redraw that finished after leaving the editor touched the closed canvas (unhandled error). Caught by the suite.

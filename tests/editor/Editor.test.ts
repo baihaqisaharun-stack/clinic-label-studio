@@ -14,26 +14,95 @@ async function count() {
   return (await getTemplate("doc1"))!.elements.length;
 }
 
-test("Add → Text adds an element; Undo removes it", async () => {
+async function addHeading() {
+  await fireEvent.click(await screen.findByRole("tab", { name: "Text" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "Add a heading" }));
+}
+const save = async () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+const latest = async () => (await getTemplate("doc1"))!;
+
+test("Text tab adds a heading; Undo removes it", async () => {
   render(Editor, { props: { id: "doc1" } });
   const before = await count();
-  await fireEvent.click(await screen.findByRole("button", { name: "Text" }));
-  await fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await addHeading();
+  await save();
   await waitFor(async () => expect(await count()).toBe(before + 1));
   await fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-  await fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await save();
   await waitFor(async () => expect(await count()).toBe(before));
 });
 
-test("red ink is disabled on a mono label and enabled on red+black", async () => {
+test("selected text shows a contextual toolbar; red ink follows the colour mode", async () => {
   render(Editor, { props: { id: "doc1" } });
-  await fireEvent.click(await screen.findByRole("button", { name: "Text" }));
+  await addHeading();
+  const bar = await screen.findByRole("toolbar", { name: "Text tools" });
+  expect(bar).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Colour" }));
   expect(await screen.findByRole("button", { name: "Red ink" })).toBeDisabled();
+  await fireEvent.click(screen.getByRole("button", { name: "Done" }));
   await fireEvent.click(screen.getByRole("button", { name: /40 × 20/ }));
   await fireEvent.click(await screen.findByRole("button", { name: /Red \+ Black/ }));
   await fireEvent.click(screen.getByRole("button", { name: "Apply size" }));
-  await fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(async () => expect((await getTemplate("doc1"))!.colorMode).toBe("redblack"));
+  await save();
+  await waitFor(async () => expect((await latest()).colorMode).toBe("redblack"));
+});
+
+test("live text editing updates as you type and undoes in one step", async () => {
+  render(Editor, { props: { id: "doc1" } });
+  await addHeading();
+  await fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const box = await screen.findByLabelText("Label text");
+  for (const v of ["A", "AB", "ABC"]) await fireEvent.input(box, { target: { value: v } });
+  await save();
+  await waitFor(async () => expect((await latest()).elements.at(-1)).toMatchObject({ type: "text", text: "ABC" }));
+  await fireEvent.blur(box);
+  await fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await save();
+  await waitFor(async () => expect((await latest()).elements.at(-1)).toMatchObject({ type: "text", text: "Heading" }));
+});
+
+test("position tool aligns to the label edge", async () => {
+  render(Editor, { props: { id: "doc1" } });
+  await addHeading();
+  await fireEvent.click(await screen.findByRole("button", { name: "Position" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "Align top" }));
+  await save();
+  await waitFor(async () => expect((await latest()).elements.at(-1)!.y).toBe(0));
+  await fireEvent.click(screen.getByRole("button", { name: "Nudge down" }));
+  await save();
+  await waitFor(async () => expect((await latest()).elements.at(-1)!.y).toBe(0.5));
+});
+
+test("Elements tab adds a frame that fits the label", async () => {
+  render(Editor, { props: { id: "doc1" } });
+  await fireEvent.click(await screen.findByRole("tab", { name: "Elements" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "Frame" }));
+  await save();
+  await waitFor(async () => expect((await latest()).elements.at(-1)).toMatchObject({ type: "rect", x: 1, y: 1, w: 38, h: 18 }));
+});
+
+test("Templates tab filters by category and applies a template", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  render(Editor, { props: { id: "doc1" } });
+  await fireEvent.click(await screen.findByRole("tab", { name: "Templates" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "Kitchen" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "Use Spice jar" }));
+  await save();
+  await waitFor(async () => expect((await latest())).toMatchObject({ widthMm: 30, heightMm: 15 }));
+});
+
+test("zoom in enlarges the canvas", async () => {
+  const { container } = render(Editor, { props: { id: "doc1" } });
+  await screen.findByRole("tab", { name: "Text" });
+  await new Promise((r) => setTimeout(r, 200));
+  const lower = () => container.querySelector("canvas.lower-canvas") as HTMLCanvasElement;
+  const w0 = lower().width;
+  await fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+  await new Promise((r) => setTimeout(r, 300));
+  expect(lower().width).toBeGreaterThan(w0);
+  await fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+  await new Promise((r) => setTimeout(r, 300));
+  expect(lower().width).toBe(w0);
 });
 
 test("changing size from the size sheet updates the label", async () => {
@@ -53,7 +122,7 @@ test("unknown id shows a message", async () => {
 test("opening a built-in template id creates an editable copy", async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
   render(Editor, { props: { id: "medicine-50x30" } });
-  await screen.findByRole("button", { name: "Text" });
+  await screen.findByRole("tab", { name: "Text" });
   const { listTemplates } = await import("../../src/lib/store/db");
   const all = await listTemplates();
   expect(all).toHaveLength(1);
@@ -64,7 +133,7 @@ test("opening a built-in template id creates an editable copy", async () => {
 
 test("after a size change, elements are drawn at the new zoom", async () => {
   const { container } = render(Editor, { props: { id: "doc1" } });
-  await screen.findByRole("button", { name: "Text" });
+  await screen.findByRole("tab", { name: "Text" });
   await fireEvent.click(screen.getByRole("button", { name: /40 × 20/ }));
   await fireEvent.click(await screen.findByRole("button", { name: "50 × 30 mm" }));
   await fireEvent.click(screen.getByRole("button", { name: "Apply size" }));

@@ -13,10 +13,28 @@
     subtitle = "",
     sample = false,
     actions,
-  }: { doc: LabelDoc; subtitle?: string; sample?: boolean; actions: { label: string; primary?: boolean; danger?: boolean; run: () => void }[] } = $props();
+  }: { doc: LabelDoc; subtitle?: string; sample?: boolean; actions: { label: string; aria?: string; primary?: boolean; danger?: boolean; run: () => void }[] } = $props();
 
   let thumb = $state<string | null>(null);
-  onMount(async () => {
+  let box: HTMLElement | undefined = $state();
+
+  /** Render the thumbnail only once the card scrolls into view (cheap on phones with many templates). */
+  function whenVisible(el: HTMLElement, run: () => void) {
+    if (typeof IntersectionObserver === "undefined") return run();
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        io.disconnect();
+        run();
+      }
+    }, { rootMargin: "200px" });
+    io.observe(el);
+  }
+
+  onMount(() => {
+    if (box) whenVisible(box, () => void draw());
+  });
+
+  async function draw() {
     try {
       const p = get(profile);
       const prof = { ...p, name: p.name || "Your Clinic", phone: p.phone || "03-0000 0000" };
@@ -26,17 +44,17 @@
     } catch {
       thumb = null;
     }
-  });
+  }
 </script>
 
-<article class="tcard" aria-label={doc.name}>
+<article class="tcard" aria-label={doc.name} bind:this={box}>
   <div class="thumb">{#if thumb}<img src={thumb} alt="" />{/if}</div>
   <div class="meta">
     <strong>{doc.name}</strong>
     <span class="muted">{doc.widthMm}×{doc.heightMm} mm{doc.colorMode === "redblack" ? " · red" : ""}{subtitle ? ` · ${subtitle}` : ""}</span>
   </div>
   <div class="acts">
-    {#each actions as a}<button class="btn" class:primary={a.primary} class:danger={a.danger} onclick={a.run}>{a.label}</button>{/each}
+    {#each actions as a}<button class="btn" class:primary={a.primary} class:danger={a.danger} aria-label={a.aria ?? a.label} onclick={a.run}>{a.label}</button>{/each}
   </div>
 </article>
 
