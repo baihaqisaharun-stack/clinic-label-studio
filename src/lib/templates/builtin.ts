@@ -1,21 +1,8 @@
-import { newElement, type DocCategory, type ElementType, type FieldDef, type LabelDoc, type LabelElement } from "../doc/model";
+import type { FieldDef, LabelDoc } from "../doc/model";
+import { build, R, S, T, type Spec } from "./kit";
+import { GENERAL_TEMPLATES, GENERAL_SAMPLES } from "./general";
 
 /** Original clinic templates. Coordinates are mm; 50 mm templates keep content inside the 48 mm the B1 Pro prints. */
-
-type Spec = { type: ElementType } & Record<string, unknown>;
-
-function build(id: string, name: string, category: DocCategory, widthMm: number, heightMm: number, colorMode: "mono" | "redblack", fields: FieldDef[], specs: Spec[]): LabelDoc {
-  const elements = specs.map((s, i) => {
-    const el = newElement(s.type, { x: 0, y: 0 });
-    return { ...el, ...s, id: `${id}_${i + 1}` } as LabelElement;
-  });
-  return { id, name, category, widthMm, heightMm, colorMode, elements, fields, updatedAt: "2026-12-01T00:00:00.000Z", builtin: true };
-}
-
-const T = (text: string, x: number, y: number, w: number, h: number, more: Record<string, unknown> = {}): Spec => ({ type: "text", text, x, y, w, h, name: more.name ?? text.replace(/[{}]/g, ""), ...more });
-/** Small info line in the condensed face. */
-const S = (text: string, x: number, y: number, w: number, h: number, more: Record<string, unknown> = {}): Spec => T(text, x, y, w, h, { fontFamily: "Roboto Condensed", ...more });
-const R = (x: number, y: number, w: number, h: number, more: Record<string, unknown> = {}): Spec => ({ type: "rect", x, y, w, h, ...more });
 
 const F = {
   peptide: { key: "peptide", label: "Peptide", type: "list", listSource: "drugs", required: true } as FieldDef,
@@ -30,7 +17,7 @@ const F = {
   expiry28: { key: "expiry", label: "Expiry (28 days after mixing)", type: "date", required: false, derive: { from: "mixed_date", addDays: 28 } } as FieldDef,
 };
 
-export const BUILTIN_TEMPLATES: LabelDoc[] = [
+const CLINIC_TEMPLATES: LabelDoc[] = [
   build("peptide-40x20", "Peptide vial", "peptide", 40, 20, "mono",
     [F.peptide, F.vial_mg, F.water_ml, F.conc, F.batch, F.storage, F.mixed, F.expiry28],
     [
@@ -315,7 +302,7 @@ export const BUILTIN_TEMPLATES: LabelDoc[] = [
       { type: "line", x: 1.5, y: 23.6, w: 47, h: 0, strokeMm: 0.3, name: "Divider" },
       S("{clinic.name}", 1.5, 24.6, 34, 3.4, { fontSizePt: 7.5, name: "Clinic name" }),
     ]),
-  build("storage-50x30", "Fridge / storage sign", "storage", 50, 30, "redblack",
+  build("storage-50x30", "Fridge / storage sign", "signs", 50, 30, "redblack",
     [{ key: "note", label: "Note", type: "text", required: false, default: "Refrigerate. Do not freeze." }],
     [
       R(1.2, 1, 47.6, 28, { strokeMm: 0.8, radiusMm: 2, color: "red", name: "Red border" }),
@@ -324,7 +311,7 @@ export const BUILTIN_TEMPLATES: LabelDoc[] = [
       T("2–8 °C", 18, 10.5, 28, 9, { fontSizePt: 26, bold: true, align: "center", color: "red", name: "Temperature" }),
       T("{note}", 4, 21, 42, 5, { fontSizePt: 9, align: "center" }),
     ]),
-  build("quarantine-40x20", "Do not use / quarantine", "storage", 40, 20, "redblack",
+  build("quarantine-40x20", "Do not use / quarantine", "signs", 40, 20, "redblack",
     [{ key: "reason", label: "Reason", type: "text", required: false, default: "Expired / quarantine" }],
     [
       R(0.6, 0.6, 38.8, 18.8, { strokeMm: 0.6, radiusMm: 1, color: "red", name: "Red border" }),
@@ -333,6 +320,9 @@ export const BUILTIN_TEMPLATES: LabelDoc[] = [
       S("Checked {today}", 2, 15, 36, 3.2, { fontSizePt: 7, align: "center", name: "Date" }),
     ]),
 ];
+
+/** Clinic templates first, then everyday ones. */
+export const BUILTIN_TEMPLATES: LabelDoc[] = [...CLINIC_TEMPLATES, ...GENERAL_TEMPLATES];
 
 export const SAMPLE_VALUES: Record<string, string> = {
   peptide: "BPC-157",
@@ -377,7 +367,7 @@ const TEMPLATE_SAMPLES: Record<string, Record<string, string>> = {
 };
 
 export function sampleValuesFor(id: string): Record<string, string> {
-  return { ...SAMPLE_VALUES, ...(TEMPLATE_SAMPLES[id] ?? {}) };
+  return { ...SAMPLE_VALUES, ...(TEMPLATE_SAMPLES[id] ?? {}), ...(GENERAL_SAMPLES[id] ?? {}) };
 }
 
 export function getBuiltin(id: string): LabelDoc | undefined {

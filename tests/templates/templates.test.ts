@@ -1,4 +1,5 @@
 import { BUILTIN_TEMPLATES, SAMPLE_VALUES, sampleValuesFor } from "../../src/lib/templates/builtin";
+import { CATEGORIES } from "../../src/lib/templates/categories";
 import { buildTestPage } from "../../src/lib/templates/testPage";
 import { renderLabel } from "../../src/lib/render/renderLabel";
 import { extractFieldKeys, resolveValues } from "../../src/lib/doc/fields";
@@ -6,18 +7,43 @@ import { profile, pixels } from "../render/helpers";
 
 const opts = { maxPrintWidthMm: 48, profile };
 
-test("twenty-one built-in templates with unique ids", () => {
-  expect(BUILTIN_TEMPLATES.map((t) => t.id)).toEqual([
-    "peptide-40x20", "peptide-30x15", "peptide-50x30",
-    "peptide-40x30-table", "peptide-40x20-bold", "peptide-blend-50x30", "peptide-25x15", "peptide-kit-50x30", "glp1-pen-40x30",
-    "medicine-50x30", "medicine-40x30", "medicine-bm-50x30", "syrup-50x30", "external-50x30",
-    "vial-40x30", "mdv-30x15",
-    "tube-25x15", "specimen-40x20", "patient-file-50x30",
-    "storage-50x30", "quarantine-40x20",
-  ]);
-  for (const t of BUILTIN_TEMPLATES) expect(t.builtin).toBe(true);
-  const ids = BUILTIN_TEMPLATES.flatMap((t) => t.elements.map((e) => e.id));
+const GENERAL_IDS = [
+  "spice-jar-30x15", "pantry-jar-40x30", "meal-prep-40x20", "homemade-50x30",
+  "storage-box-50x30", "drawer-strip-50x15", "moving-box-50x30", "icon-label-40x20",
+  "file-spine-50x15", "tray-label-40x20", "asset-tag-40x20", "name-badge-50x30",
+  "address-50x30", "return-address-40x20", "fragile-50x30", "parcel-order-50x30",
+  "price-tag-40x30", "sale-price-40x30", "product-label-50x30", "shelf-edge-50x15",
+  "gift-tag-40x30", "door-gift-40x30", "raya-50x30", "thank-you-40x20",
+  "school-name-40x20", "bottle-strip-50x15", "reward-sticker-40x30", "book-owner-50x30",
+  "cable-flag-50x15", "device-owner-25x15", "power-switch-40x20",
+  "wifi-qr-50x30", "contact-qr-50x30", "link-qr-40x30", "follow-us-50x30", "menu-qr-40x30",
+];
+
+test("library covers clinic and everyday categories, ids unique", () => {
+  const ids = BUILTIN_TEMPLATES.map((t) => t.id);
   expect(new Set(ids).size).toBe(ids.length);
+  for (const id of ["peptide-40x20", "medicine-50x30", "storage-50x30", "quarantine-40x20", ...GENERAL_IDS]) expect(ids, id).toContain(id);
+  for (const t of BUILTIN_TEMPLATES) expect(t.builtin).toBe(true);
+  const els = BUILTIN_TEMPLATES.flatMap((t) => t.elements.map((e) => e.id));
+  expect(new Set(els).size).toBe(els.length);
+});
+
+test("every category is known and has at least three templates", () => {
+  const known = CATEGORIES.map((c) => c.id);
+  const counts: Record<string, number> = {};
+  for (const t of BUILTIN_TEMPLATES) {
+    expect(known, t.id).toContain(t.category);
+    counts[t.category] = (counts[t.category] ?? 0) + 1;
+  }
+  for (const c of CATEGORIES) expect(counts[c.id] ?? 0, c.id).toBeGreaterThanOrEqual(3);
+});
+
+test("Wi-Fi and contact QR codes are built from fields", () => {
+  const wifi = BUILTIN_TEMPLATES.find((t) => t.id === "wifi-qr-50x30")!;
+  const qr = wifi.elements.find((e) => e.type === "qr") as { data: string };
+  expect(qr.data).toBe("WIFI:T:WPA;S:{ssid};P:{password};;");
+  const contact = BUILTIN_TEMPLATES.find((t) => t.id === "contact-qr-50x30")!;
+  expect((contact.elements.find((e) => e.type === "qr") as { data: string }).data).toMatch(/^MECARD:N:\{contact_name\};TEL:\{contact_phone\};/);
 });
 
 test("every placeholder is declared as a field", () => {
@@ -34,8 +60,6 @@ test("required fields match the plan", () => {
   const pep = BUILTIN_TEMPLATES.find((t) => t.id === "peptide-40x20")!;
   expect(pep.fields.find((f) => f.key === "expiry")?.derive).toEqual({ from: "mixed_date", addDays: 28 });
   expect(JSON.stringify(BUILTIN_TEMPLATES)).not.toMatch(/°F/);
-  const cats = new Set(BUILTIN_TEMPLATES.map((t) => t.category));
-  expect([...cats].sort()).toEqual(["lab", "medicine", "peptide", "storage", "vial"]);
 });
 
 test.each(BUILTIN_TEMPLATES.map((t) => [t.id, t] as const))("%s renders with sample values and no warnings", async (_id, t) => {
@@ -47,7 +71,7 @@ test.each(BUILTIN_TEMPLATES.map((t) => [t.id, t] as const))("%s renders with sam
 });
 
 test("red templates are red+black and show red", async () => {
-  for (const id of ["external-50x30", "quarantine-40x20"]) {
+  for (const id of ["external-50x30", "quarantine-40x20", "fragile-50x30", "sale-price-40x30"]) {
     const t = BUILTIN_TEMPLATES.find((x) => x.id === id)!;
     expect(t.colorMode).toBe("redblack");
     const { values } = resolveValues(t, SAMPLE_VALUES, { today: "2026-12-01", profile });

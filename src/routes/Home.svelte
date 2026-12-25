@@ -4,7 +4,8 @@
   import { deleteTemplate, listHistory, listTemplates, type HistoryEntry } from "../lib/store/db";
   import { settings } from "../lib/store/app";
   import { copyBuiltin, createBlank, duplicate } from "../lib/store/newLabel";
-  import type { DocCategory, LabelDoc } from "../lib/doc/model";
+  import type { LabelDoc } from "../lib/doc/model";
+  import { CHIP_FILTERS } from "../lib/templates/categories";
   import { BUILTIN_TEMPLATES } from "../lib/templates/builtin";
   import { printer } from "../lib/print/instance";
   import PrinterChip from "../components/PrinterChip.svelte";
@@ -19,15 +20,8 @@
   let showNew = $state(false);
   let query = $state("");
 
-  const CATS: { id: "all" | DocCategory; label: string }[] = [
-    { id: "all", label: "All" },
-    { id: "peptide", label: "Peptide" },
-    { id: "medicine", label: "Medicine" },
-    { id: "vial", label: "Vial" },
-    { id: "lab", label: "Lab" },
-    { id: "storage", label: "Storage" },
-  ];
-  let cat = $state<"all" | DocCategory>("all");
+  let cat = $state("all");
+  const chip = $derived(CHIP_FILTERS.find((c) => c.id === cat) ?? CHIP_FILTERS[0]);
   let fitsOnly = $state(false);
   let fitsTouched = false;
   $effect(() => {
@@ -37,7 +31,7 @@
   const fits = (t: LabelDoc) => !!$det && t.widthMm === $det.widthMm && t.heightMm === $det.heightMm;
   const filteredBuiltins = $derived(
     BUILTIN_TEMPLATES.filter((t) => t.name.toLowerCase().includes(query.toLowerCase()))
-      .filter((t) => cat === "all" || t.category === cat)
+      .filter((t) => chip.match(t.category))
       .filter((t) => !fitsOnly || !$det || fits(t)),
   );
   const filteredMine = $derived(mine.filter((t) => t.name.toLowerCase().includes(query.toLowerCase())));
@@ -132,7 +126,7 @@
       {#if $det}
         <button class="chip fit" class:on={fitsOnly} aria-pressed={fitsOnly} onclick={() => ((fitsTouched = true), (fitsOnly = !fitsOnly))}>✓ Fits roll {$det.widthMm}×{$det.heightMm}</button>
       {/if}
-      {#each CATS as c (c.id)}
+      {#each CHIP_FILTERS as c (c.id)}
         <button class="chip" class:on={cat === c.id} aria-pressed={cat === c.id} onclick={() => (cat = c.id)}>{c.label}</button>
       {/each}
     </div>

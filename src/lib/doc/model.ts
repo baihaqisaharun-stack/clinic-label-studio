@@ -55,7 +55,10 @@ export interface FieldDef {
   multiline?: boolean;
 }
 
-export type DocCategory = "peptide" | "medicine" | "vial" | "lab" | "tube" | "storage" | "custom";
+export type DocCategory =
+  | "peptide" | "medicine" | "vial" | "lab" | "signs"
+  | "kitchen" | "organise" | "office" | "shipping" | "retail" | "events" | "kids" | "tech" | "qr"
+  | "custom";
 
 export interface LabelDoc {
   id: string;
