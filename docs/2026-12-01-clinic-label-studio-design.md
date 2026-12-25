@@ -139,3 +139,26 @@ Home            Editor                      Print
 - **GitHub Pages** under Dr Baihaqi's own GitHub account (Dr Baihaqi). The repo is created and the site deployed via GitHub Actions on push to `main`.
 
 *Design approved by Dr Baihaqi, 1 Dec 2026.*
+
+## 10c. Open-ended templates and a Canva-style editor (25 Dec 2026)
+
+Dr Baihaqi's request: more varied templates, and label editing that is easier and works like Canva. Templates should cover any use, not only peptides and medicines. My reading of it, decided while he was away:
+
+**Template library:**
+- New categories in addition to the clinic ones: Kitchen, Organise, Office, Shipping, Retail, Events, Kids, Tech and QR. A "Clinic" chip groups the medical categories.
+- About 36 new original templates in Malaysian context (BM/English).
+- Wi-Fi and contact QR codes are filled from ordinary fields.
+- More open-licence icons for everyday use. No brand logos.
+
+**Editor, Canva-style:**
+- Bottom tabs: **Templates** (thumbnail grid with category chips and search), **Text** (preset styles: heading, subheading, body, small print, white-on-black tag, vertical tag, price, date/expiry), **Elements** (shapes, lines, frames, bars, bands, banners, QR/barcode and an icon grid), **Photos** (upload, clinic logo) and **Fields**.
+- Selecting an element replaces the tabs with a horizontal **contextual toolbar**.
+  - Text: Edit, Font, Size, Style, Effects.
+  - Shapes: Fill, Border, Corner.
+  - Image: Replace, Logo, Look.
+  - Codes: Content, Type.
+  - Every element: Colour, Position, Layer, Duplicate, Lock, Delete, More.
+- **Live text editing.** Typing updates the label as you type. One editing session is one undo step. Double-tapping a text opens it for editing.
+- **Position tool:** align to the label edges or centre in one tap, nudge in 0.5 mm steps, and exact X/Y/W/H/rotation.
+- **Zoom:** −, + and Fit buttons. Pinch-zoom is out of scope for now.
+- The previous properties panel is still there under **More**.
